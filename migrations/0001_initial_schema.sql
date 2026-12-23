@@ -60,6 +60,9 @@ CREATE TABLE mailboxes (
     -- user_id is the owner of its mailbox.
     CONSTRAINT mailboxes_id_user_unique UNIQUE (id, user_id),
     CONSTRAINT mailboxes_name_not_blank CHECK (name <> ''),
+    -- INBOX is case-insensitive in IMAP (RFC 9051, section 5.1), so it is only
+    -- ever stored in capitals and a user cannot hold both INBOX and Inbox.
+    CONSTRAINT mailboxes_inbox_capitals CHECK (upper(name) <> 'INBOX' OR name = 'INBOX'),
     CONSTRAINT mailboxes_special_use_known CHECK (
         special_use IN ('\Sent', '\Drafts', '\Trash', '\Junk', '\Archive')
     ),

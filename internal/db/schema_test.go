@@ -146,6 +146,11 @@ func TestSchemaMailboxes(t *testing.T) {
 	mustExec(t, pool, insert, s.bob, "Sent", `\Sent`, 7)
 
 	wantSQLError(t, pool, []string{codeUniqueViolation}, insert, s.alice, "INBOX", nil, 2)
+	// INBOX is case-insensitive in IMAP, so no other spelling is stored. A name
+	// that only starts with it is an ordinary folder.
+	wantSQLError(t, pool, []string{codeCheckViolation}, insert, s.alice, "inbox", nil, 2)
+	wantSQLError(t, pool, []string{codeCheckViolation}, insert, s.alice, "Inbox", nil, 2)
+	mustExec(t, pool, insert, s.alice, "Inbox/Bills", nil, 2)
 	// A second Sent folder for the same user.
 	wantSQLError(t, pool, []string{codeUniqueViolation}, insert, s.alice, "Sent 2", `\Sent`, 2)
 	wantSQLError(t, pool, []string{codeCheckViolation}, insert, s.alice, "Odd", `\Nope`, 2)
