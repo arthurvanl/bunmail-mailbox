@@ -217,15 +217,24 @@ func TestMigrateConcurrentInstancesMigrateOnce(t *testing.T) {
 	})
 
 	const instances = 4
+	// One pool per instance, as separate processes would have. All of them are
+	// connected before the first one migrates: otherwise an early instance can
+	// finish before the next one starts, and the test passes without the lock.
+	pools := make([]*pgxpool.Pool, instances)
+	for i := range pools {
+		pools[i] = openTestPool(t, databaseURL)
+	}
+
 	errs := make([]error, instances)
+	start := make(chan struct{})
 	var wg sync.WaitGroup
-	for i := range instances {
-		// One pool per instance, as separate processes would have.
-		pool := openTestPool(t, databaseURL)
+	for i, pool := range pools {
 		wg.Go(func() {
+			<-start
 			errs[i] = Migrate(t.Context(), pool, files, discardLogger())
 		})
 	}
+	close(start)
 	wg.Wait()
 
 	for i, err := range errs {
