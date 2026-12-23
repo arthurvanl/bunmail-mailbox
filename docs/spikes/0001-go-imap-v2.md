@@ -4,17 +4,19 @@
 - **Pinned version:** `github.com/emersion/go-imap/v2 v2.0.0-beta.9` (tagged 2026-11-12)
 - **Decision:** **go**, with the conditions in "Decision" below
 - **Real mail apps:** see "Real mail apps"; the automated part is done
+- **Code:** not merged, as planned. It stays readable in [#29](https://github.com/mohamedboukari/bunmail-mailbox/pull/29) at commit `d564ae4`; the dependency arrives with the IMAP server (#8)
 
 ## What was built
 
 `cmd/spike`: a throwaway server. It uses go-imap's own in-memory backend (`imapserver/imapmemserver`) with one user, the six standard folders and three messages, served over implicit TLS with a self-signed certificate made at start. A timer drops a new message into INBOX every 30 seconds so IDLE can be watched.
 
 ```bash
+git fetch origin pull/29/head && git checkout d564ae4
 go run ./cmd/spike                      # 127.0.0.1:1993, prints the user and a fresh password
 go run ./cmd/spike -addr 0.0.0.0:1993 -host mail.test -deliver-every 10s -debug
 ```
 
-`cmd/spike/main_test.go` drives it with go-imap's own client over TLS. Nothing in `cmd/spike` is meant to survive: delete the folder once the decision is taken.
+`cmd/spike/main_test.go` drives it with go-imap's own client over TLS. Python's `imaplib`, as a second and independent client, could also log in, list the folders, fetch, move a message and see new mail arrive.
 
 ## What worked
 
@@ -84,4 +86,4 @@ The issue asks for Apple Mail and, if possible, Thunderbird: log in, list folder
 | Thunderbird | not tested yet | | | | |
 | Apple Mail | not tested yet | | | | |
 
-How to test: run `go run ./cmd/spike`, add an IMAP account for `test@example.com` on `localhost`, port `1993`, SSL/TLS, normal password (printed at start), and accept the self-signed certificate. Skip or cancel the outgoing server: the spike has no SMTP.
+How to test: check out the spike commit (see "What was built"), run `go run ./cmd/spike`, add an IMAP account for `test@example.com` on `localhost`, port `1993`, SSL/TLS, normal password (printed at start), and accept the self-signed certificate. Skip or cancel the outgoing server: the spike has no SMTP.
